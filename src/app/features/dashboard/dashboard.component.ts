@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { SidebarComponent } from '../../shared/components/sidebar/sidebar.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
+import { RequestHistoryComponent } from '../../shared/components/request-history/request-history.component';
 import { AuthService } from '../../core/services/auth.service';
 import { ExitRequestService } from '../../core/services/exit-request.service';
 import { ItChecklistService } from '../../core/services/it-checklist.service';
@@ -12,11 +13,14 @@ import { ExitRequest, ItChecklist } from '../../shared/models';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink, SidebarComponent, StatusBadgeComponent],
+  imports: [CommonModule, RouterLink, SidebarComponent, StatusBadgeComponent, RequestHistoryComponent],
   template: `
     <div class="layout">
       <app-sidebar />
       <main class="main">
+        @if (selectedHistoryId()) {
+          <app-request-history [requestId]="selectedHistoryId()!" (close)="selectedHistoryId.set(null)" />
+        }
         <div class="page-header">
           <div>
             <h1>Dashboard</h1>
@@ -84,7 +88,7 @@ import { ExitRequest, ItChecklist } from '../../shared/models';
                   <thead><tr><th>Request ID</th><th>Date of Leaving</th><th>Status</th><th>Created</th></tr></thead>
                   <tbody>
                     @for (req of myRequests().slice(0,5); track req.requestId) {
-                      <tr>
+                      <tr class="clickable-row" (click)="viewHistory(req.requestId)">
                         <td class="id-cell">#{{ req.requestId }}</td>
                         <td>{{ req.dateOfLeaving | date:'mediumDate' }}</td>
                         <td><app-status-badge [status]="req.status" /></td>
@@ -121,7 +125,7 @@ import { ExitRequest, ItChecklist } from '../../shared/models';
                   <thead><tr><th>Employee</th><th>Leaving Date</th><th>Status</th><th>Submitted</th></tr></thead>
                   <tbody>
                     @for (req of pendingL1().slice(0,5); track req.requestId) {
-                      <tr>
+                      <tr class="clickable-row" (click)="viewHistory(req.requestId)">
                         <td class="id-cell">{{ req.empName || 'Emp #' + req.empId }}</td>
                         <td>{{ req.dateOfLeaving | date:'mediumDate' }}</td>
                         <td><app-status-badge [status]="req.status" /></td>
@@ -158,8 +162,8 @@ import { ExitRequest, ItChecklist } from '../../shared/models';
                   <thead><tr><th>Employee</th><th>Leaving Date</th><th>Status</th><th>Submitted</th></tr></thead>
                   <tbody>
                     @for (req of pendingHR().slice(0,5); track req.requestId) {
-                      <tr>
-                        <td>{{ req.empName || 'Emp #' + req.empId }}</td>
+                      <tr class="clickable-row" (click)="viewHistory(req.requestId)">
+                        <td class="id-cell">{{ req.empName || 'Emp #' + req.empId }}</td>
                         <td>{{ req.dateOfLeaving | date:'mediumDate' }}</td>
                         <td><app-status-badge [status]="req.status" /></td>
                         <td class="muted">{{ req.createdAt | date:'shortDate' }}</td>
@@ -195,7 +199,7 @@ import { ExitRequest, ItChecklist } from '../../shared/models';
                   <thead><tr><th>Request ID</th><th>Employee</th><th>Iteration</th><th>Status</th></tr></thead>
                   <tbody>
                     @for (cl of pendingIT().slice(0,5); track cl.checklistId) {
-                      <tr>
+                      <tr class="clickable-row" (click)="viewHistory(cl.requestId)">
                         <td class="id-cell">#{{ cl.requestId }}</td>
                         <td>{{ cl.empName || 'Employee' }}</td>
                         <td><span class="iter-badge">v{{ cl.iteration }}</span></td>
@@ -244,6 +248,9 @@ import { ExitRequest, ItChecklist } from '../../shared/models';
     td { padding: 14px 24px; font-size: 14px; color: rgba(255,255,255,0.75); border-bottom: 1px solid rgba(255,255,255,0.04); }
     tr:last-child td { border-bottom: none; }
     tr:hover td { background: rgba(255,255,255,0.02); }
+    .clickable-row { cursor: pointer; transition: background 0.2s; }
+    .clickable-row:hover td { background: rgba(255,255,255,0.04); }
+    .clickable-row .id-cell { text-decoration: underline dotted rgba(129,140,248,0.5); text-underline-offset: 4px; }
     .id-cell { color: #818cf8; font-weight: 500; }
     .muted { color: rgba(255,255,255,0.35); }
     .iter-badge { background: rgba(99,102,241,0.15); color: #818cf8; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; }
@@ -262,6 +269,11 @@ export class DashboardComponent implements OnInit {
   pendingL1 = signal<ExitRequest[]>([]);
   pendingHR = signal<ExitRequest[]>([]);
   pendingIT = signal<ItChecklist[]>([]);
+  selectedHistoryId = signal<number | null>(null);
+
+  viewHistory(id: number) {
+    this.selectedHistoryId.set(id);
+  }
 
   today = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 

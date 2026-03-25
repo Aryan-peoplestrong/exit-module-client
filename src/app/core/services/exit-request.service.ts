@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { ExitRequest } from '../../shared/models';
+import { ExitRequest, AuditLog } from '../../shared/models';
 import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
@@ -49,5 +49,9 @@ export class ExitRequestService {
 
   hrReject(id: number, comments: string): Observable<ExitRequest> {
     return this.http.post<any>(`${this.base}/hr/reject/${id}`, { comments }).pipe(map(res => res.data || res));
+  }
+
+  getAuditHistory(id: number): Observable<AuditLog[]> {
+    return this.http.get<any>(`${this.base}/${id}/audit-history`).pipe(map(this.extractArray));
   }
 }

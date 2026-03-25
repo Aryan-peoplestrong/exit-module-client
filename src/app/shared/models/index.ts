@@ -45,8 +45,9 @@ export interface ItChecklist {
 }
 
 export interface AuditLog {
-  auditId: number;
-  requestId: number;
+  auditId?: number;
+  requestId?: number;
+  actorId?: number;
   actorName: string;
   action: string;
   comments?: string;
